@@ -21,7 +21,7 @@
 #   auth             store the agent's OAuth token from stdin
 set -u
 
-VERSION=4
+VERSION=5
 
 STATE=$HOME/.tmuxpad
 PROJECTS=${TMUXPAD_PROJECTS:-$HOME/projects}
@@ -107,7 +107,9 @@ doctor() {
 			report warn claude_name "no --name in \`$CMD_FIRST --help\`, sessions will start unnamed"
 		fi
 	else
-		report fail claude "$CMD_FIRST not found in the login shell PATH"
+		# not fatal: new checks again in the pane's shell and, if it is missing
+		# there too, the session keeps a plain shell
+		report warn claude "$CMD_FIRST not found by bash -lc; if the pane's shell has none either, sessions open a plain shell"
 	fi
 
 	if [[ -d $PROJECTS ]]; then
@@ -293,15 +295,19 @@ new() {
 		die "cannot create session $name" 1
 	fi
 	tmux set -t "=$name:" mouse on
+	local launch="exec $CMD"
 	if is_claude; then
 		flags=$(claude_flags "$name" "$project") || {
 			tmux kill-session -t "=$name" 2>/dev/null
 			die "cannot store the conversation UUID" 1
 		}
+		# checked where it runs, in the pane's shell: without claude (the App
+		# Review demo server) sh exits quietly and the session keeps its shell
+		launch="command -v $CMD_FIRST >/dev/null 2>&1 && exec $CMD${flags:+ $flags}"
 	fi
 	# typed into the pane's shell, not run as the session command: the agent
 	# exiting leaves the session and its shell alive
-	if ! tmux send-keys -t "$pane" "sh -c '[ -f \"$STATE/env\" ] && . \"$STATE/env\"; exec $CMD${flags:+ $flags}'" Enter; then
+	if ! tmux send-keys -t "$pane" "sh -c '[ -f \"$STATE/env\" ] && . \"$STATE/env\"; $launch'" Enter; then
 		tmux kill-session -t "=$name" 2>/dev/null
 		die "cannot start the agent in $name" 1
 	fi

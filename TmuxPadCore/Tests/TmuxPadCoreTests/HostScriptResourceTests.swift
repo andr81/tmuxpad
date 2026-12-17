@@ -16,8 +16,8 @@ import Testing
     }
 
     @Test func bundledVersion() throws {
-        #expect(try HostScript.version == 4)
-        #expect(try HostBootstrap().bundledVersion == 4)
+        #expect(try HostScript.version == 5)
+        #expect(try HostBootstrap().bundledVersion == 5)
     }
 
     @Test func versionLineIsRequired() {

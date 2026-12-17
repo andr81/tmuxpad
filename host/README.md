@@ -26,7 +26,7 @@ env TMUXPAD_CLIENT=<uuid> TMUXPAD_PROJECTS=<root> TMUXPAD_CMD=<cmd> "$HOME"/.loc
 
 | Подкоманда | Что делает | Коды выхода |
 |---|---|---|
-| `version` | печатает `tmuxpad-host 4` | 0 |
+| `version` | печатает `tmuxpad-host 5` | 0 |
 | `list` | сессии и проекты, TSV `V 1` | 0; 2 — корня проектов нет |
 | `new NAME PROJECT` | tmux-сессия в папке проекта, агент через `send-keys`; stdout пустой | 0; 2 — неверное имя, проект или окружение; 3 — сессия уже есть; 1 — ошибка tmux или записи `~/.tmuxpad/NAME.claude` |
 | `attach NAME` | выкидывает своих зависших клиентов, `exec tmux attach-session` без `-d` | 2 — неверное имя или нет `TMUXPAD_CLIENT`; 4 — сессии нет; после проверок процесс заменяется `tmux attach-session`, код — его (0 при detach) |
@@ -83,7 +83,8 @@ P	<project>	<abs_path>
 TSV `ok|warn|fail<TAB>KEY<TAB>MESSAGE`, ключи по порядку: `tmux` (≥ 3.1), `claude` (в PATH
 login-шелла), `claude_name` (поддержка `--name`, иначе `warn`), `projects`, `git` (без него — `warn`: не работает только `clone`), `script`. `claude_name` есть,
 только когда команда — `claude` и он найден; при своей `TMUXPAD_CMD` — `ok claude custom command`
-без `claude_name`.
+без `claude_name`, при ненайденном в `bash -lc` `claude` — `warn claude`. `new` проверяет `claude` через `command -v` в шелле
+pane, где его и запускает: без него сессия остаётся с обычным шеллом.
 
 ## Файлы состояния
 

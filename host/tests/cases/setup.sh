@@ -62,7 +62,7 @@ test_doctor_ok() {
 	# README.md is a file, not a project
 	assert_contains "$out" $'ok\tprojects\t3 projects in /home/dev/projects'
 	assert_contains "$out" $'ok\tgit\tgit version'
-	assert_contains "$out" $'ok\tscript\ttmuxpad-host 4'
+	assert_contains "$out" $'ok\tscript\ttmuxpad-host 5'
 }
 
 test_doctor_no_projects_root() {
@@ -86,8 +86,9 @@ test_doctor_missing_claude() {
 	local out code
 	out=$(CMD='claude-nowhere/claude' h doctor)
 	code=$?
-	assert_eq 1 "$code" "exit code"
-	assert_contains "$out" $'fail\tclaude\t'
+	# a server without claude still opens plain shell sessions
+	assert_eq 0 "$code" "exit code"
+	assert_contains "$out" $'warn\tclaude\t'
 	assert_not_contains "$out" 'claude_name'
 }
 

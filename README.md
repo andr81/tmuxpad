@@ -25,7 +25,8 @@ PIN или пароль на выбор, задержка — сразу или 
 
 - Linux и bash;
 - tmux 3.1 или новее (`allow-passthrough` пишется в конфиг, только если tmux 3.3+);
-- `claude` в PATH login-шелла: агент запускается в login-шелле tmux-сессии;
+- для агента — `claude` в PATH шелла tmux-сессии: агент запускается в нём; без `claude` сессии
+  открываются с обычным шеллом;
 - coreutils `realpath`; `infocmp` желателен, без него `TERM` будет `xterm-256color`;
 - вход по ключу `ecdsa-sha2-nistp256` (ключ из Secure Enclave) или `ssh-ed25519`.
 

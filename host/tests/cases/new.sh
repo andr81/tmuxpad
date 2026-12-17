@@ -26,6 +26,18 @@ test_new_creates_session() {
 	assert_eq "/home/dev/projects/api|-n api --session-id $uuid|token=none" "$(r 'cat ~/claude-args.log')" "stub log"
 }
 
+# no claude in the login PATH: the session keeps its plain shell
+test_new_without_claude() {
+	CMD='claude-nowhere/claude' assert_exit 0 h new api api
+	assert_eq /home/dev/projects/api "$(r "tmux display -p -t =api: '#{session_path}'")" "session path"
+	assert_eq on "$(r 'tmux show -v -t =api: mouse')" "mouse"
+	sleep 1
+	assert_eq no "$(r '[ -e ~/claude-args.log ] && echo yes || echo no')" "agent not started"
+	r "tmux send-keys -t =api: 'echo plain-\$((6*7))' Enter"
+	sleep 1
+	assert_contains "$(r 'tmux capture-pane -p -t =api:')" 'plain-42'
+}
+
 test_new_conflict() {
 	h new api api
 	wait_log || return 1

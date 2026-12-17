@@ -26,6 +26,7 @@ import Testing
         #expect(try tail(.attach(session: "s")) == "attach 's'")
         #expect(try tail(.take(session: "s")) == "take 's'")
         #expect(try tail(.copyCancel(session: "s")) == "copy-cancel 's'")
+        #expect(try tail(.capture(session: "s", lines: 2000)) == "capture 's' '2000'")
         #expect(try tail(.kill(session: "s")) == "kill 's'")
         #expect(try tail(.version) == "version")
         #expect(try tail(.setup) == "setup")
@@ -68,6 +69,15 @@ import Testing
         }
         #expect(throws: HostError.badRequest("invalid session name: x'; rm -rf ~; '")) {
             try HostCommand.kill(session: "x'; rm -rf ~; '").render(env: env)
+        }
+        #expect(throws: HostError.badRequest("invalid session name: a b")) {
+            try HostCommand.capture(session: "a b", lines: 10).render(env: env)
+        }
+        #expect(throws: HostError.badRequest("invalid line count: 0")) {
+            try HostCommand.capture(session: "api", lines: 0).render(env: env)
+        }
+        #expect(throws: HostError.badRequest("invalid line count: 50001")) {
+            try HostCommand.capture(session: "api", lines: 50001).render(env: env)
         }
     }
 

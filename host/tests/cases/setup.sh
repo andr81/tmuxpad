@@ -62,7 +62,7 @@ test_doctor_ok() {
 	# README.md is a file, not a project
 	assert_contains "$out" $'ok\tprojects\t3 projects in /home/dev/projects'
 	assert_contains "$out" $'ok\tgit\tgit version'
-	assert_contains "$out" $'ok\tscript\ttmuxpad-host 3'
+	assert_contains "$out" $'ok\tscript\ttmuxpad-host 4'
 }
 
 test_doctor_no_projects_root() {

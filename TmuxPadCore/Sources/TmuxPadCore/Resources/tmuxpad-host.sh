@@ -12,6 +12,7 @@
 #   attach NAME      attach this device's client to a session
 #   take NAME        attach and detach every other client
 #   copy-cancel NAME leave tmux copy-mode before typing
+#   capture NAME [LINES] plain text of the pane: LINES of history and the screen
 #   kill NAME        end a session (DESTRUCTIVE: everything in it dies)
 #   mkproject PROJECT an empty project folder
 #   clone PROJECT URL git clone a repository into a new project folder
@@ -20,7 +21,7 @@
 #   auth             store the agent's OAuth token from stdin
 set -u
 
-VERSION=3
+VERSION=4
 
 STATE=$HOME/.tmuxpad
 PROJECTS=${TMUXPAD_PROJECTS:-$HOME/projects}
@@ -369,7 +370,7 @@ clone() {
 	fi
 }
 
-# ---------------------------------------------------------------- attach, take, copy-cancel, kill
+# ---------------------------------------------------------------- attach, take, copy-cancel, kill, capture
 
 # attach_impl NAME DETACH_ALL - the attach steps of §7. Only this device's
 # stale clients are detached; take passes DETACH_ALL and detaches everyone.
@@ -404,6 +405,28 @@ copy_cancel() {
 	exit 0
 }
 
+capture() {
+	local name=${1:-} lines=${2:-2000}
+	valid_name "$name" || die "bad session name: $name" 2
+	if [[ ! $lines =~ ^[1-9][0-9]{0,4}$ ]] || ((lines > 50000)); then
+		die "bad line count: $lines" 2
+	fi
+	tmux has-session -t "=$name" 2>/dev/null || die "no session $name" 4
+	# -J joins wrapped lines but keeps trailing spaces: drop them and the empty
+	# rows under the last line of the screen
+	tmux capture-pane -p -J -S "-$lines" -t "=$name:" | awk '
+		{ sub(/[ \t]+$/, ""); line[NR] = $0; if ($0 != "") last = NR }
+		END { for (i = 1; i <= last; i++) print line[i] }'
+	local status=("${PIPESTATUS[@]}")
+	if ((status[0] != 0)); then
+		# the session may end between has-session and capture-pane
+		tmux has-session -t "=$name" 2>/dev/null || die "no session $name" 4
+		die "cannot capture $name" 1
+	fi
+	((status[1] == 0)) || die "cannot capture $name" 1
+	exit 0
+}
+
 kill_session() {
 	valid_name "${1:-}" || die "bad session name: ${1:-}" 2
 	tmux kill-session -t "=$1" 2>/dev/null || true
@@ -412,7 +435,7 @@ kill_session() {
 }
 
 usage() {
-	die "usage: ${0##*/} version | list | new NAME PROJECT | attach NAME | take NAME | copy-cancel NAME | kill NAME | mkproject PROJECT | clone PROJECT URL | setup | doctor | auth" 2
+	die "usage: ${0##*/} version | list | new NAME PROJECT | attach NAME | take NAME | copy-cancel NAME | capture NAME [LINES] | kill NAME | mkproject PROJECT | clone PROJECT URL | setup | doctor | auth" 2
 }
 
 case ${1:-} in
@@ -425,6 +448,7 @@ new) new "${2:-}" "${3:-}" ;;
 attach) attach_impl "${2:-}" "" ;;
 take) attach_impl "${2:-}" 1 ;;
 copy-cancel) copy_cancel "${2:-}" ;;
+capture) capture "${2:-}" "${3:-2000}" ;;
 kill) kill_session "${2:-}" ;;
 mkproject) mkproject "${2:-}" ;;
 clone) clone "${2:-}" "${3:-}" ;;

@@ -9,9 +9,26 @@ struct TerminalMenu: View {
 
     @Environment(\.appEnvironment) private var env
     @State private var showFontSize = false
+    @State private var showText = false
 
     var body: some View {
         Menu {
+            // `PasteButton` берёт буфер без вопроса iOS «Разрешить вставку?»; ввод — как у ⌘V,
+            // через `pasteText` и `InputPump`. Буфер приходит не сразу: если за это время выбрали
+            // другую сессию, прежний терминал ещё `.live`, но вставлять в него уже нельзя
+            PasteButton(payloadType: String.self) { strings in
+                Task { @MainActor in
+                    guard env?.openSessions.selectedTerminal === terminal else {
+                        return
+                    }
+                    terminal.paste(strings.joined(separator: "\n"))
+                }
+            }
+            .disabled(terminal.state != .live)
+            Button("Выделить текст", systemImage: "text.viewfinder") {
+                showText = true
+            }
+            Divider()
             Button("Отключиться", systemImage: "eject") {
                 env?.actions.detach(terminal.key)
             }
@@ -31,6 +48,9 @@ struct TerminalMenu: View {
         } label: {
             Label("Ещё", systemImage: "ellipsis.circle")
                 .labelStyle(.iconOnly)
+        }
+        .sheet(isPresented: $showText) {
+            PaneTextSheet(key: terminal.key)
         }
         .popover(isPresented: $showFontSize) {
             FontSizeControl()

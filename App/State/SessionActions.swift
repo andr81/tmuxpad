@@ -99,6 +99,15 @@ final class SessionActions {
         await terminal.reconnect()
     }
 
+    /// Текст pane для листа «Выделить текст» (§3.5): `capture` на сервере. Сессии нет —
+    /// `HostError.noSession`; сервер удалили — `AppError.serverMissing`.
+    func capture(_ key: OpenSessionKey) async throws -> String {
+        guard let config = servers.server(id: key.serverID) else {
+            throw AppError.serverMissing
+        }
+        return try await api(for: config).capture(session: key.name)
+    }
+
     private func api(for config: ServerConfig) async throws -> HostAPI {
         try await connection(for: config, ignoringConnectFailure: false).api
     }

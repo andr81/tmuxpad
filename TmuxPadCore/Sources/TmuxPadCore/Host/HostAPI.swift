@@ -11,6 +11,9 @@ public struct HostAPI: Sendable {
     public static let defaultTimeout: Duration = .seconds(20)
     /// Сколько ждать `clone` (§7): большой репозиторий качается минуты.
     public static let cloneTimeout: Duration = .seconds(600)
+    /// Сколько строк истории берёт `capture` по умолчанию и в каких пределах (§7).
+    public static let captureDefaultLines = 2000
+    public static let captureLineRange = 1...50000
     /// Столько символов stderr попадает в ошибку.
     static let stderrLimit = 500
 
@@ -96,6 +99,12 @@ public struct HostAPI: Sendable {
 
     public func copyCancel(session: String) async throws {
         try await run(.copyCancel(session: session))
+    }
+
+    /// Текст pane без цветов: `lines` строк истории и экран (§3.5). Сессии нет — `HostError.noSession`;
+    /// скрипт старше версии 4 отвечает `usage` с кодом 2 — `HostError.badRequest`.
+    public func capture(session: String, lines: Int = HostAPI.captureDefaultLines) async throws -> String {
+        try await run(.capture(session: session, lines: lines)).stdoutText
     }
 
     /// Код 1 с разобранным отчётом — не ошибка, а `DoctorReport.ok == false`.

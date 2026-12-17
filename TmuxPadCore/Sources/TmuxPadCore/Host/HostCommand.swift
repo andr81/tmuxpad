@@ -24,6 +24,8 @@ public enum HostCommand: Sendable, Hashable {
     case attach(session: String)
     case take(session: String)
     case copyCancel(session: String)
+    /// Текст pane: `lines` строк истории и экран.
+    case capture(session: String, lines: Int)
     case kill(session: String)
     /// Пустая папка проекта.
     case mkproject(project: String)
@@ -54,6 +56,7 @@ public enum HostCommand: Sendable, Hashable {
         case .attach: "attach"
         case .take: "take"
         case .copyCancel: "copy-cancel"
+        case .capture: "capture"
         case .kill: "kill"
         case .mkproject: "mkproject"
         case .clone: "clone"
@@ -99,6 +102,12 @@ public enum HostCommand: Sendable, Hashable {
         case let .attach(session), let .take(session), let .copyCancel(session), let .kill(session):
             try Self.checkSession(session)
             return [session]
+        case let .capture(session, lines):
+            try Self.checkSession(session)
+            guard HostAPI.captureLineRange.contains(lines) else {
+                throw HostError.badRequest("invalid line count: \(lines)")
+            }
+            return [session, String(lines)]
         case let .mkproject(project):
             try Self.checkProject(project)
             return [project]

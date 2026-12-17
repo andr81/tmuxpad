@@ -138,6 +138,16 @@ final class OpenTerminal {
         await session.take()
     }
 
+    /// Вставка из буфера (§3.5) через `pasteText` SwiftTerm: bracketed paste, если его включила
+    /// программа в pane, и общий с клавиатурой путь в `InputPump` — с `copy-cancel` после скролла.
+    /// Без живого канала вставка не уходит: ввод заблокирован плашкой.
+    func paste(_ text: String) {
+        guard state == .live, !text.isEmpty else {
+            return
+        }
+        view.pasteText(text)
+    }
+
     /// Тап по чипу «Прокрутка ✕».
     func cancelCopyMode() async {
         await session?.cancelCopyMode()

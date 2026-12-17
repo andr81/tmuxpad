@@ -87,6 +87,23 @@ struct HostAPIIntegrationTests {
         }
     }
 
+    @Test func captureShowsPaneText() async throws {
+        try await withAPI { _, api in
+            await #expect(throws: HostError.noSession) {
+                try await api.capture(session: "ghost")
+            }
+            try await api.new(session: "api", project: "api")
+            // в pane видна строка запуска агента, которую `new` набирает в шелл
+            var text = ""
+            for _ in 0..<50 where text.isEmpty {
+                text = try await api.capture(session: "api", lines: 100)
+                try await Task.sleep(for: .milliseconds(200))
+            }
+            #expect(!text.isEmpty)
+            #expect(!text.hasSuffix("\n\n"))
+        }
+    }
+
     @Test func authStoresToken() async throws {
         try await withAPI { connection, api in
             try await api.auth(token: "tok_1")

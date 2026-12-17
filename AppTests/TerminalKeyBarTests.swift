@@ -50,14 +50,14 @@ struct TerminalKeyBarTests {
         #expect(!control.isSelected)
     }
 
-    /// iPhone 12 mini в портрете: все кнопки, включая «скрыть клавиатуру», влезают в ширину.
+    /// iPhone 12 mini в портрете: все кнопки, включая «Вставить» и «скрыть клавиатуру», влезают в ширину.
     @Test func keysFitNarrowPhone() throws {
         let bar = TerminalKeyBar(terminal: view)
         bar.frame = CGRect(x: 0, y: 0, width: 375, height: TerminalKeyBar.height)
         bar.layoutIfNeeded()
-        let buttons = bar.subviews.flatMap(\.subviews).compactMap { $0 as? UIButton }
-        #expect(buttons.count == 10)
-        let frames = buttons.map { $0.convert($0.bounds, to: bar) }.sorted { $0.minX < $1.minX }
+        let controls = bar.subviews.flatMap(\.subviews).compactMap { $0 as? UIButton }
+        #expect(controls.count == 11)
+        let frames = controls.map { $0.convert($0.bounds, to: bar) }.sorted { $0.minX < $1.minX }
         for (frame, next) in zip(frames, frames.dropFirst()) {
             #expect(frame.maxX <= next.minX)
         }
@@ -82,6 +82,19 @@ struct TerminalKeyBarTests {
         #expect(view.isFirstResponder)
         view.toggleKeyboard()
         #expect(!view.isFirstResponder)
+    }
+
+    /// «Вставить» отдаёт буфер в делегат, как ввод (буфер своего же приложения iOS читает без вопроса).
+    @Test func pasteButtonSendsClipboard() async throws {
+        let bar = installed()
+        let saved = UIPasteboard.general.string
+        defer { UIPasteboard.general.string = saved }
+        UIPasteboard.general.string = "ls -la"
+        try button(bar, "Вставить").sendActions(for: .touchUpInside)
+        for _ in 0..<100 where recorder.sent.isEmpty {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(recorder.sent.flatMap { $0 } == Array("ls -la".utf8))
     }
 
     @Test func barIsOneNarrowRow() {

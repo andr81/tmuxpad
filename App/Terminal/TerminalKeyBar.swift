@@ -2,9 +2,10 @@ import SwiftTerm
 import UIKit
 
 /// Панель клавиш над системной клавиатурой (§3.5): один узкий ряд того, чего нет ни на экранной
-/// клавиатуре iPad, ни на чехлах — Esc, Ctrl, Tab, ⇧Tab, перевод строки и стрелки, и последней
-/// кнопка «скрыть клавиатуру»: на iPhone своей такой нет. Клавиши идут через `TerminalView.send`,
-/// а значит через делегат в `InputPump`.
+/// клавиатуре iPad, ни на чехлах — Esc, Ctrl, Tab, ⇧Tab, перевод строки, «Вставить» и стрелки, и
+/// последней кнопка «скрыть клавиатуру»: на iPhone своей такой нет. Клавиши идут через
+/// `TerminalView.send`, а значит через делегат в `InputPump`. «Вставить» зовёт `paste(_:)` SwiftTerm,
+/// как ⌘V; iOS может спросить разрешение на чтение буфера (без вопроса — пункт «Вставить» в `[⋯]`).
 final class TerminalKeyBar: UIInputView, UIInputViewAudioFeedback {
     static let height: CGFloat = 32
 
@@ -44,10 +45,14 @@ final class TerminalKeyBar: UIInputView, UIInputViewAudioFeedback {
             repeatingKey(symbol: "arrow.up", label: "Вверх") { $0.sendKeyUp() },
             repeatingKey(symbol: "arrow.right", label: "Вправо") { $0.sendKeyRight() },
         ]
+        let paste = makeButton(symbol: "doc.on.clipboard", label: "Вставить")
+        paste.addAction(UIAction { [weak self] _ in self?.paste() }, for: .touchUpInside)
         let hide = makeButton(symbol: "keyboard.chevron.compact.down", label: "Скрыть клавиатуру")
         hide.addAction(UIAction { [weak self] _ in self?.hideKeyboard() }, for: .touchUpInside)
-        buttons = [escape, control, tab, backTab, newline] + arrows + [hide]
-        for view in [escape, control, tab, backTab, newline, spacer] + arrows + [hide] {
+        buttons = [escape, control, tab, backTab, newline, paste] + arrows + [hide]
+        // «Вставить» — справа, рядом со стрелками: слева ряд в ландшафте может перекрыть
+        // плавающий сайдбар
+        for view in [escape, control, tab, backTab, newline, spacer, paste] + arrows + [hide] {
             row.addArrangedSubview(view)
         }
         row.translatesAutoresizingMaskIntoConstraints = false
@@ -96,6 +101,15 @@ final class TerminalKeyBar: UIInputView, UIInputViewAudioFeedback {
         for button in buttons {
             button.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 2, leading: inset, bottom: 2, trailing: inset)
         }
+    }
+
+    /// Через `paste(_:)` SwiftTerm, как ⌘V: `pasteText` с bracketed paste и общий путь ввода.
+    private func paste() {
+        guard let terminal else {
+            return
+        }
+        UIDevice.current.playInputClick()
+        terminal.paste(nil)
     }
 
     private func hideKeyboard() {

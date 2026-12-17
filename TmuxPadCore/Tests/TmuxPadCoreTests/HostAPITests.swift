@@ -103,6 +103,18 @@ import Testing
         }
     }
 
+    @Test func captureReturnsText() async throws {
+        let connection = FakeConnection()
+        connection.respond(containing: " capture ", stdout: "$ ls\nREADME.md\n")
+        let text = try await api(connection).capture(session: "api")
+        #expect(text == "$ ls\nREADME.md\n")
+        #expect(connection.execCalls.first?.command.hasSuffix("tmuxpad-host.sh capture 'api' '2000'") == true)
+        connection.respond(containing: " capture ", exitCode: 4, stderr: "no session api\n")
+        await #expect(throws: HostError.noSession) {
+            try await api(connection).capture(session: "api", lines: 10)
+        }
+    }
+
     @Test func transportErrorPassesThrough() async throws {
         let connection = FakeConnection()
         connection.disconnect()

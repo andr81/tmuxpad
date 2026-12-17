@@ -157,3 +157,47 @@ test_exact_session_names() {
 	assert_exit 0 h new api api
 	assert_exit 0 r 'tmux has-session -t =api && tmux has-session -t =api2'
 }
+
+# wait_capture NAME TEXT - wait up to 10 s until `capture NAME` shows TEXT
+wait_capture() {
+	local i
+	for ((i = 0; i < 50; i++)); do
+		h capture "$1" | grep -q -- "$2" && return 0
+		sleep 0.2
+	done
+	fail "capture of $1 never showed $2"
+}
+
+test_capture() {
+	local out n
+	# a pane without a shell prompt: only what the script prints
+	r 'cat > ~/gen.sh' <<'GEN'
+seq 1 3000
+printf '%0300d\n' 7
+printf 'tail  \n'
+GEN
+	r "tmux new-session -d -s api -x 80 -y 24 'sh ~/gen.sh; sleep 1000'"
+	wait_capture api 0007 || return 1
+	out=$(h capture api)
+	assert_contains "$out" $'\n3000\n' "last numbers"
+	assert_not_contains "$out" $'\n2\n' "history older than 2000 lines"
+	# the 300-column line wraps in an 80-column pane: -J joins it back
+	n=$(grep -c -- "$(printf '%0299d' 0)7" <<<"$out")
+	assert_eq 1 "$n" "wrapped line joined"
+	# the last line, with its trailing spaces gone and no empty rows after it
+	[[ $out == *$'\n'tail ]] || fail "capture does not end in [tail]: [${out: -40}]"
+	assert_eq 0 "$(grep -c ' $' <<<"$out")" "lines ending in a space"
+	n=$(h capture api 5 | wc -l)
+	((n < 40)) || fail "capture api 5 gave $n lines"
+}
+
+test_capture_errors() {
+	attach_session
+	assert_exit 4 h capture nope
+	assert_exit 2 h capture 'bad name'
+	assert_exit 2 h capture api 0
+	assert_exit 2 h capture api 50001
+	assert_exit 2 h capture api -5
+	assert_exit 2 h capture api 1x
+	assert_exit 0 h capture api 50000
+}
